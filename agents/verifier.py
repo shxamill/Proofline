@@ -29,6 +29,10 @@ Give each claim one status:
   contradicting words from it exactly.
 - NOT_SUPPORTED: anything else, including evidence that is only related to the claim.
 
+Compare the claims with each other too. If two of them cannot both be true, both are CONFLICTING,
+even when each has a perfect quote. For each one, copy the contradicting quote from the passage of
+the other. Different versions, or a plan and the present, do not contradict each other.
+
 Watch for these mistakes: treating plans as finished work, mixing up versions, swapping similar
 terms such as hashing and encryption, turning "some" into "all", treating documentation as
 proof of what the code does, and treating a missing mention as proof that something does not exist.
@@ -36,6 +40,8 @@ proof of what the code does, and treating a missing mention as proof that someth
 Then judge how far the claims that survive, together with the ones already verified, answer the
 question itself: ANSWERED, PARTLY or NOT_ANSWERED. Claims can all be true and still not answer it.
 List what is still missing.
+
+Keep every reason to one or two short sentences, and every missing item to one.
 """
 
 
