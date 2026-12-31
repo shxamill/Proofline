@@ -23,8 +23,7 @@ class SearchHit:
     chunk_id: int
     source_id: int
     source_name: str
-    content_hash: str
-    page_number: int
+    section: str  # "page 5" or "src/auth.js"
     start_line: int
     end_line: int
     text: str
@@ -55,12 +54,13 @@ def search(
 
     rows = connection.execute(
         """
-        SELECT chunks.id AS chunk_id, chunks.source_id, sources.name AS source_name,
-               sources.content_hash, chunks.page_number, chunks.start_line, chunks.end_line,
+        SELECT chunks.id AS chunk_id, sources.id AS source_id, sources.name AS source_name,
+               sections.name AS section, chunks.start_line, chunks.end_line,
                chunks.text, -bm25(chunks_fts) AS score
         FROM chunks_fts
         JOIN chunks ON chunks.id = chunks_fts.rowid
-        JOIN sources ON sources.id = chunks.source_id
+        JOIN sections ON sections.id = chunks.section_id
+        JOIN sources ON sources.id = sections.source_id
         WHERE chunks_fts MATCH ? AND sources.workspace_id = ?
         ORDER BY score DESC, chunks.id
         LIMIT ?
@@ -89,7 +89,8 @@ def _chunks_containing(connection: sqlite3.Connection, workspace_id: int, term: 
         """
         SELECT chunks.id FROM chunks_fts
         JOIN chunks ON chunks.id = chunks_fts.rowid
-        JOIN sources ON sources.id = chunks.source_id
+        JOIN sections ON sections.id = chunks.section_id
+        JOIN sources ON sources.id = sections.source_id
         WHERE chunks_fts MATCH ? AND sources.workspace_id = ?
         """,
         (_quoted(term), workspace_id),
