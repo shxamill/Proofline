@@ -43,6 +43,13 @@ without a key.
 question, the passages needed to answer it are sent to Google. Google may use what is sent through
 unpaid API access to improve its products, so do not use confidential documents with a free key.
 
+### Using another model
+
+Proofline can also use a model on your own computer, so nothing leaves it. Run `pip install litellm`
+and set, for example, `PROOFLINE_MODEL=ollama_chat/<model>` in `.env`. It was tried through an
+OpenAI-compatible server, not with Ollama itself. Without a graphics card an investigation can take
+longer than the limit of 300 seconds, which you can raise in `agents/casebook.py`.
+
 ## What has been measured
 
 Search alone, on 42 questions about an [invented project](evaluations/corpus) of 24 files:
@@ -53,8 +60,10 @@ Search alone, on 42 questions about an [invented project](evaluations/corpus) of
 
 The collection is small, so expect lower numbers on real projects.
 
-**The agents have not been evaluated with a real model yet.** The comparison of Gemini alone, Gemini
-with search and full Proofline is ready to run with your own key:
+**The accuracy of the agents has not been measured yet.** They have been
+[tried on five questions](docs/evaluation.md#a-first-trial-with-a-real-model) with a small open model:
+four good results, and one failure that is explained there. They have never run with Gemini. The
+comparison of Gemini alone, Gemini with search and full Proofline is ready to run with your own key:
 
 ```bash
 python -m evaluations.run_agents

@@ -8,7 +8,10 @@ Proofline reduces unsupported answers. It does not make them impossible.
 - "Supported" means the sources say so. It does not mean the sources are right.
 - "Not found" means Proofline did not find it. It may still be there, in other words or in a part that
   could not be read.
-- The agents have been tested thoroughly with a scripted model, but not yet evaluated with a real one.
+- The agents have been tried on five questions with one small open model, and never with Gemini. See
+  [the trial](evaluation.md#a-first-trial-with-a-real-model). Their accuracy has not been measured.
+- An instruction planted in a document can be mistaken for a source that disagrees. This happened in the
+  trial.
 
 **Search**
 
