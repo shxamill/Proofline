@@ -1,51 +1,98 @@
 # Proofline
 
-**Evidence before answers.** An evidence-first research agent, built in stages.
+**Don't just ask AI. Ask for evidence.**
 
-Proofline would rather say "I couldn't verify that" than invent an answer, and every
-answer it gives should trace back to an exact place in a source.
+Proofline is a research agent that answers questions about your PDFs, GitHub repositories and web
+pages. Every claim in an answer carries an exact quote with its file and line. When the evidence is
+not there, Proofline says so instead of guessing.
 
-> **Status: foundation only.** There is no AI in Proofline yet. What works today is the
-> part the AI will depend on: reading documents, finding passages and checking citations.
+## How it is different
 
-## What works today
+A typical "chat with your documents" app searches, sends the results to a model and shows whatever
+comes back. Proofline does not trust what comes back:
 
-- **Read PDFs** and keep every page number. Pages without readable text are reported, not hidden.
-- **Search** with SQLite full-text search and BM25 ranking. It also tells you which words of
-  your question appear nowhere in your documents.
-- **Check a citation**: is it the right source, version and page, and is the quote really there?
-- **Workspaces** keep projects apart, and deleting one removes its text from the database.
+1. A **Planner** breaks the question into checks.
+2. A **Researcher** collects passages with three read-only tools, then writes claims with quotes.
+3. **Plain Python** looks up every quote in the stored source. One invented quote and the claim is
+   rejected before any other model sees it.
+4. A **Verifier** tries to reject what is left. It gets passages from a fresh search that the
+   Researcher did not choose, so contradictions can surface.
+5. **Plain Python** decides the verdict: supported, partially supported, conflicting or not found.
 
-Everything runs on your computer. No API key, account or paid service is needed.
+The report shows the verified claims word for word. No model gets to polish them, because it could
+add something nobody checked. Rejected claims and every step taken stay visible.
 
 ## Run it
 
-Needs Python 3.11 or newer.
+You need Python 3.11 or newer and a Gemini API key from
+[Google AI Studio](https://aistudio.google.com/apikey).
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-streamlit run app/ui.py
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env             # then put your key in .env
+python -m evaluations.load_demo  # optional: a sample project to ask about
+python -m app
 ```
 
-Run the tests with `pytest`, and the style checks with `ruff check .` and `ruff format --check .`.
+Your browser opens the app. Reading sources, searching and checking citations by hand also work
+without a key.
 
-Your data is stored in `data/proofline.db`, which Git ignores. Set `PROOFLINE_DB` to use another
-location.
+**Privacy:** sources are stored only on your computer, in `data/proofline.db`. When you ask a
+question, the passages needed to answer it are sent to Google. Google may use what is sent through
+unpaid API access to improve its products, so do not use confidential documents with a free key.
 
-## Roadmap
+### Using another model
 
-- [x] 1. Document reader
-- [x] 2. Search engine
-- [ ] 3. Gemini integration, with one agent and controlled tools
-- [ ] 4. GitHub repositories as sources
-- [ ] 5. Planner, Researcher and Verifier with a Python orchestrator
-- [ ] 6. Evidence verification (exact citation checks are done; claim extraction, semantic review,
-      conflict detection and abstention are not)
-- [ ] 7. Execution timeline
-- [ ] 8. Evaluation dataset, and a comparison of Gemini alone, with search, and with verification
-- [ ] 9. Full interface
-- [ ] 10. Portfolio release
+Proofline can also use a model on your own computer, so nothing leaves it. Run `pip install litellm`
+and set, for example, `PROOFLINE_MODEL=ollama_chat/<model>` in `.env`. It was tried through an
+OpenAI-compatible server, not with Ollama itself. Without a graphics card an investigation can take
+longer than the limit of 300 seconds, which you can raise in `agents/casebook.py`.
 
-See [how it works and what it cannot do](docs/architecture.md).
+## What has been measured
+
+Search alone, on 42 questions about an [invented project](evaluations/corpus) of 24 files:
+
+| Recall@1 | Recall@3 | Recall@5 | Recall@10 |
+| --- | --- | --- | --- |
+| 0.667 | 0.867 | 0.933 | 1.0 |
+
+The collection is small, so expect lower numbers on real projects.
+
+**The accuracy of the agents has not been measured yet.** They have been
+[tried on five questions](docs/evaluation.md#a-first-trial-with-a-real-model) with a small open model:
+four good results, and one failure that is explained there. They have never run with Gemini. The
+comparison of Gemini alone, Gemini with search and full Proofline is ready to run with your own key:
+
+```bash
+python -m evaluations.run_agents
+```
+
+See [docs/evaluation.md](docs/evaluation.md) for what it measures.
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+ruff check . && ruff format --check .
+```
+
+The tests need no key or internet. They run the real agent framework with a scripted model that
+invents quotes, loops forever and returns nonsense on purpose.
+
+## Documentation
+
+- [How it works](docs/architecture.md)
+- [Evaluation](docs/evaluation.md)
+- [Security](docs/security.md)
+- [Limitations](docs/limitations.md)
+- [Four demonstrations](docs/demo.md)
+
+## Built with
+
+Python, Google ADK, Gemini, FastAPI, Streamlit, SQLite FTS5, PyMuPDF and pytest.
+
+PyMuPDF is licensed under the AGPL. Keep that in mind before using Proofline in a closed-source
+product.

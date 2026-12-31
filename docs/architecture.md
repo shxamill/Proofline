@@ -1,72 +1,79 @@
 # How Proofline works
 
 ```mermaid
-flowchart LR
-    PDF --> R[pdf_reader] -->|pages| C[chunker] -->|chunks| I[indexer]
-    I --> DB[(SQLite)]
-    Q[Question] --> S[search] --> H[Ranked passages]
-    DB --> S
-    Cite[Citation] --> V[citation_checker] --> Result[Found or rejected, with a reason]
-    DB --> V
+flowchart TD
+    UI[Streamlit screen] <--> API[FastAPI backend]
+    API --> O[Orchestrator]
+    O --> P[Planner]
+    P --> R[Researcher: collect]
+    R <--> T[Read-only tools]
+    T <--> DB[(SQLite + FTS5)]
+    R --> W[Researcher: write claims]
+    W --> C{Python: is every quote real?}
+    C -- no --> X[Rejected]
+    C -- yes --> V[Verifier + fresh search]
+    V --> D{Python: verdict}
+    D -- gaps left, first round --> R
+    D --> Report
+    PDF[PDF, GitHub, web] --> I[Readers and chunker] --> DB
 ```
 
-| Step | File | Job |
-| --- | --- | --- |
-| Read | `ingestion/pdf_reader.py` | Validate the PDF and extract text page by page |
-| Split | `ingestion/chunker.py` | Cut pages into overlapping chunks |
-| Store | `retrieval/indexer.py`, `database/database.py` | Save pages and chunks, all or nothing |
-| Find | `retrieval/search.py` | Rank chunks against a question |
-| Check | `verification/citation_checker.py` | Prove that a quote exists where it claims to |
-| Show | `app/ui.py` | The Streamlit screen |
+| Folder | Job |
+| --- | --- |
+| `ingestion/` | Turn PDFs, repositories and web pages into named sections; cut them into chunks |
+| `retrieval/` | Store chunks and search them |
+| `verification/` | Check quotes, and decide what happens to each claim |
+| `agents/` | The three roles, the orchestrator that runs them, and the limits |
+| `tools/` | The three things the Researcher is able to do |
+| `database/` | Sources, investigations, evidence, claims and events |
+| `app/` | The backend and the screen |
+| `evaluations/` | Test questions, metrics and saved results |
 
-## Decisions worth understanding
+## From source to evidence
 
-**Citations are checked against pages, not chunks.** Chunks exist to make search work, and their
-size will change as we experiment. The page text is the record of what the document said.
+Every source becomes a list of **sections**: a PDF page, a repository file or a web page. Sections
+are cut into overlapping **chunks** for searching. A chunk is always an exact slice of its section,
+and citations are checked against the section, so changing how chunks are made can never affect
+whether a citation is valid.
 
-**A chunk is an exact slice of its page.** Nothing is reworded, so anything quoted from a search
-result can be found again by the citation checker.
+Each source has a **version**: the SHA-256 of a PDF or web text, or the Git commit of a repository.
+Links in reports point to that commit, so they still show the cited line after the project changes.
 
-**The citation checker contains no AI.** Whether a quote exists is a fact, so ordinary code settles
-it. It forgives differences caused by layout (line breaks, words hyphenated across lines, curly
-quotation marks) and nothing else. "Authenticated users" does not match inside "unauthenticated
-users".
+When a passage is collected, Python gives it a number such as E3. The model can only refer to these
+numbers. It cannot create one.
 
-**A real quote is not the same as support.** "Passwords are hashed" is a real quote that does not
-support "passwords are encrypted". The checker says only that the quote was found. Judging support
-is the future Verifier's job.
+## Search
 
-**A citation includes the file's fingerprint.** The SHA-256 hash ties it to one version of a
-document. Source ids are never reused, so an old citation cannot drift to a new file.
+SQLite's FTS5 ranks chunks with **BM25**: more of the question's words, rarer words and shorter
+chunks score higher. It is free, local and explainable. Two additions help it with real sources: words
+broken across lines (`com-` / `pile`) are also indexed joined, and names such as `verifyPayment` are
+also indexed as separate words. These are search aids only and are never shown as evidence.
 
-**BM25 before embeddings.** It is free, local and explainable: you can see which words matched.
-The price is that it compares words, not meanings (see below).
+## Decisions worth explaining
 
-**Streamlit calls the Python code directly for now.** FastAPI will be added with the agents, when
-investigations take long enough to need a separate process.
+**Python decides, the model proposes.** Whether a quote exists is a fact, so code checks it. Whether a
+quote supports a claim needs judgement, so a model does that. The final verdict is a short function,
+`overall_verdict`, that you can read and test.
 
-## Chunk size
+**Everything fails closed.** A missing, unclear or contradictory verdict rejects the claim. A conflict
+the Verifier reports without a real quote is not shown as a conflict.
 
-500 tokens with 80 of overlap, counting four characters as one token. These are starting values.
-They have not been tuned, and stage 8 will measure alternatives.
+**Collecting and writing are separate steps.** While collecting, the Researcher has tools and its words
+are ignored. While writing, it has the evidence but no tools. Hitting the tool limit therefore never
+costs the answer.
 
-## Security
+**True is not the same as relevant.** The Verifier also judges whether the surviving claims answer the
+question. If not, the verdict is "not found", even when every claim is true.
 
-- Questions are reduced to plain words before they reach the search engine, and all SQL is
-  parameterised.
-- Document text is shown as plain text, so a PDF cannot add links or images to the page.
-- File size, page count and extracted text are capped. Damaged and encrypted files are rejected.
-- The app accepts connections only from your own computer, because it has no login.
-- Text such as "ignore all previous instructions" is stored like any other text. This is harmless
-  while there is no AI. It must be handled deliberately in stage 3.
+**There is no report-writing agent.** The plan was to have one. It was left out because it would sit
+after the checks, where anything it adds goes unchecked.
 
-## Known limitations
+**Claims are not extracted from an answer afterwards.** The Researcher writes separate claims from the
+start, which avoids a step that could itself make mistakes.
 
-- **Search does not understand meaning.** "Sign-in" will not find "authentication".
-- **Word endings can mislead it.** Search treats related forms as one word, so "registered users"
-  also matches a paper about CPU *registers*. A match is a place to look, not evidence.
-- **Scanned pages are not read.** There is no OCR. The app warns about pages without text.
-- **Quotes that run over a page break are rejected.** Cite each page separately.
-- **Tables and complex layouts** may come out in an odd reading order.
-- **Repeated headers and footers** are not removed.
-- **Page numbers are positions in the file**, which can differ from the number printed on the page.
+**Limits are in code, not in prompts.** Two rounds, 18 model calls, 5 research turns per round, 60,000
+characters of evidence, 16,000 tokens per reply and 300 seconds. When one is reached, what was already verified is kept and the
+report says why it stopped. See `Limits` in `agents/casebook.py`.
+
+**One investigation runs at a time.** Free quotas are counted per minute, so running several at once
+would mostly produce refusals.
