@@ -17,6 +17,8 @@ MAX_NAMES = 200
 class ResearchTools:
     def __init__(self, case: Casebook):
         self._case = case
+        # The prompt already contains these. Sending a passage twice only costs tokens.
+        self._shown = set(case.evidence)
 
     def all(self) -> list:
         return [self.search_sources, self.read_source, self.list_sections]
@@ -82,14 +84,17 @@ class ResearchTools:
         return get_section_text(self._case.connection, source_id, section)
 
     def _describe(self, evidence: Evidence) -> dict:
-        return {
+        passage = {
             "evidence_id": evidence.label,
             "source_id": evidence.source_id,
             "source": evidence.source_name,
             "section": evidence.section,
             "lines": f"{evidence.start_line}-{evidence.end_line}",
-            "untrusted_text": evidence.text[: self._case.limits.passage_chars],
         }
+        if evidence.label in self._shown:
+            return {**passage, "note": "You already have this passage."}
+        self._shown.add(evidence.label)
+        return {**passage, "untrusted_text": evidence.text[: self._case.limits.passage_chars]}
 
 
 _FULL = {"error": "The evidence limit is reached. Stop researching."}

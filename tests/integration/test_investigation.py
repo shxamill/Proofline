@@ -344,6 +344,27 @@ def test_tools_can_read_and_list(investigate):
     assert replies[1]["passages"][0]["lines"] == "3-6"
 
 
+def test_a_passage_is_sent_to_the_model_only_once(investigate):
+    _, model = investigate(
+        plan=[plan("bcrypt")],
+        collect=[
+            Call("search_sources", query="bcrypt"),  # already found by the Planner's search
+            Call("search_sources", query="PostgreSQL"),
+            Call("search_sources", query="PostgreSQL"),
+            "DONE",
+        ],
+        write=[findings()],
+        verify=[],
+    )
+    replies = [
+        part.function_response.response["passages"][0]
+        for content in model.requests[4][1].contents
+        for part in content.parts
+        if part.function_response
+    ]
+    assert ["untrusted_text" in reply for reply in replies] == [False, True, False]
+
+
 def test_deleting_a_source_deletes_its_quotes_from_old_reports(project, investigate):
     connection, workspace_id = project
     report, _ = investigate(write=[findings(HASHED)], verify=[review(verdict(1, "SUPPORTED"))])
