@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local data: uploaded document text lives here and must never be committed
+data/
+*.db
+*.db-*
+
+# Secrets
+.env
+.streamlit/secrets.toml

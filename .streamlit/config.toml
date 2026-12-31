@@ -1,0 +1,11 @@
+[server]
+# There is no login yet, so only this computer may connect.
+address = "127.0.0.1"
+# Megabytes. Keep in step with MAX_FILE_BYTES in ingestion/pdf_reader.py.
+maxUploadSize = 25
+
+[client]
+toolbarMode = "minimal"  # hides the "Deploy" button
+
+[browser]
+gatherUsageStats = false
