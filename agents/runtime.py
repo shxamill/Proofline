@@ -176,6 +176,11 @@ def _explain(error: Exception) -> Exception:
     """Turn problems the user can act on into clear messages. Anything else is a bug."""
     if type(error).__module__.startswith("httpx"):  # httpx or httpx2, depending on the SDK
         return AgentError("Gemini could not be reached. Check your internet connection.")
+    if type(error).__module__.startswith("litellm"):  # used for every model but Gemini
+        return AgentError(
+            f"The model “{model_name()}” could not be used ({type(error).__name__}). "
+            "Check that its server is running and its settings are right."
+        )
     if not isinstance(error, APIError):
         return error
     if error.code == 429:

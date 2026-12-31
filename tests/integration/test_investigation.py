@@ -288,6 +288,14 @@ def test_gemini_errors_are_explained(investigate, code, message):
     ]
 
 
+def test_errors_from_other_models_are_explained(investigate):
+    # LiteLLM is optional, so this stands in for one of its errors.
+    error = type("APIConnectionError", (Exception,), {"__module__": "litellm.exceptions"})
+    report, _ = investigate(plan=[error("secret detail")])
+    assert "Check that its server is running" in report["note"]
+    assert "secret detail" not in str(report)
+
+
 def test_an_unexpected_error_does_not_leave_it_running(investigate):
     report, _ = investigate(plan=[RuntimeError("boom")])
     assert report["status"] == "failed"
