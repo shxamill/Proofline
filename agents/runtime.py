@@ -130,6 +130,10 @@ async def run_agent(
         # A function, because ADK treats {braces} in a plain string as placeholders.
         instruction=lambda context: instruction + UNTRUSTED_TEXT_RULE,
         output_schema=output,
+        # Without this, a model that gets stuck repeating itself writes until it times out.
+        generate_content_config=types.GenerateContentConfig(
+            max_output_tokens=case.limits.reply_tokens
+        ),
         tools=tools or [],
         before_model_callback=before_model,
         after_model_callback=after_model,

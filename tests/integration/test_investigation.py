@@ -231,6 +231,12 @@ def test_a_researcher_that_never_stops_is_stopped(investigate):
     assert model.count("collect") == 3
 
 
+def test_every_reply_has_a_maximum_length(investigate):
+    _, model = investigate(write=[findings(HASHED)], verify=[review(verdict(1, "SUPPORTED"))])
+    limits = [request.config.max_output_tokens for _, request in model.requests]
+    assert limits == [Limits().reply_tokens] * 4
+
+
 def test_reaching_a_limit_keeps_what_was_verified(investigate):
     report, model = investigate(
         limits=Limits(model_calls=5),

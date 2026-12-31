@@ -20,6 +20,7 @@ class Limits:
     evidence_chars: int = 60_000  # roughly 15,000 tokens
     passage_chars: int = 6_000
     claims: int = 8  # per round
+    reply_tokens: int = 16_000  # per model call, including its hidden thinking
     seconds: float = 300
 
 

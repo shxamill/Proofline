@@ -72,7 +72,7 @@ after the checks, where anything it adds goes unchecked.
 start, which avoids a step that could itself make mistakes.
 
 **Limits are in code, not in prompts.** Two rounds, 18 model calls, 5 research turns per round, 60,000
-characters of evidence and 300 seconds. When one is reached, what was already verified is kept and the
+characters of evidence, 16,000 tokens per reply and 300 seconds. When one is reached, what was already verified is kept and the
 report says why it stopped. See `Limits` in `agents/casebook.py`.
 
 **One investigation runs at a time.** Free quotas are counted per minute, so running several at once
