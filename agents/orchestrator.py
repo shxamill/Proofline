@@ -16,7 +16,12 @@ from agents.runtime import AgentError, default_model
 from agents.verifier import review_claims
 from database.database import connect
 from database.investigations import Claim, finish_investigation, set_status
-from verification.claim_checker import apply_review, check_findings, overall_verdict
+from verification.claim_checker import (
+    apply_review,
+    check_findings,
+    overall_verdict,
+    reports_only_a_gap,
+)
 
 _CONTROLLER = "Controller"
 
@@ -101,6 +106,7 @@ async def _write_and_verify(case: Casebook, model, progress: _Progress) -> None:
     case.log("Researcher", "Wrote findings", f"{len(findings.claims)} claims")
 
     claims, rejected = check_findings(case, findings.claims)
+    gaps = [claim.text for claim in rejected if reports_only_a_gap(claim.text)]
     progress.rejected += rejected
     if findings.claims:
         case.log(
@@ -109,7 +115,7 @@ async def _write_and_verify(case: Casebook, model, progress: _Progress) -> None:
             f"{len(claims)} claims passed, {len(rejected)} rejected",
         )
     if not claims:
-        progress.missing = findings.unanswered or progress.missing
+        progress.missing = list(dict.fromkeys(findings.unanswered + gaps)) or progress.missing
         return
 
     review = await review_claims(case, model, claims, known)
@@ -117,5 +123,6 @@ async def _write_and_verify(case: Casebook, model, progress: _Progress) -> None:
     case.log("Verifier", "Judged the claims", f"{len(accepted)} accepted, {len(rejected)} rejected")
     progress.accepted += accepted
     progress.rejected += rejected
-    progress.missing = review.missing
-    progress.coverage = review.question
+    progress.missing = list(dict.fromkeys(review.missing + gaps))
+    # The Verifier never saw the gaps, so it cannot know that the answer is incomplete.
+    progress.coverage = "PARTLY" if gaps and review.question == "ANSWERED" else review.question

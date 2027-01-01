@@ -238,23 +238,22 @@ def test_every_reply_has_a_maximum_length(investigate):
 
 
 def test_missing_information_is_a_gap_and_not_an_answer(investigate):
-    gap = finding("The number of users is not specified.", ("E1", "save(user.email, hashed)"))
-    report, _ = investigate(
-        write=[findings(gap)],
-        verify=[review(verdict(1, "SUPPORTED", gap=True), question="ANSWERED")],
-    )
+    text = "The number of users is not specified in the evidence."
+    gap = finding(text, ("E1", "save(user.email, hashed)"))
+    report, model = investigate(write=[findings(gap)])
     assert (report["verdict"], statuses(report)) == ("not_found", ["rejected"])
-    assert report["missing"] == ["The number of users is not specified."]
+    assert report["missing"] == [text]
+    assert model.count("verify") == 0
 
 
 def test_a_gap_next_to_a_finding_makes_the_answer_partial(investigate):
-    gap = finding("The salt is not mentioned.", ("E1", "save(user.email, hashed)"))
-    verdicts = [verdict(1, "SUPPORTED"), verdict(2, "SUPPORTED", gap=True)]
-    report, _ = investigate(write=[findings(HASHED, gap)], verify=[review(*verdicts)])
-    assert (report["verdict"], statuses(report)) == (
-        "partially_supported",
-        ["supported", "rejected"],
+    gap = finding("The evidence does not mention a salt.", ("E1", "save(user.email, hashed)"))
+    report, _ = investigate(
+        write=[findings(HASHED, gap)], verify=[review(verdict(1, "SUPPORTED"), question="ANSWERED")]
     )
+    assert report["verdict"] == "partially_supported"
+    assert sorted(statuses(report)) == ["rejected", "supported"]
+    assert report["missing"] == ["The evidence does not mention a salt."]
 
 
 def test_limits_can_be_changed_in_the_settings(investigate, monkeypatch):

@@ -93,10 +93,9 @@ def findings(*claims: dict, unanswered: tuple[str, ...] = ()) -> dict:
     return {"claims": list(claims), "unanswered": list(unanswered)}
 
 
-def verdict(number: int, status: str, *quotes: tuple[str, str], gap: bool = False) -> dict:
+def verdict(number: int, status: str, *quotes: tuple[str, str]) -> dict:
     return {
         "claim_number": number,
-        "reports_missing_information": gap,
         "status": status,
         "reason": f"Reason {number}.",
         "contradicting_quotes": [{"evidence_id": e, "quote": q} for e, q in quotes],

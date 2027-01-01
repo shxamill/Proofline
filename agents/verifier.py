@@ -22,11 +22,7 @@ than a right one that is held back.
 The quotes are real. That has been checked. You judge whether they prove the claim, using only the
 passages shown and never your own knowledge.
 
-First say whether the claim reports missing information: that the sources or the evidence do not
-mention, specify or contain something. "The price is not specified" does. "There is no backup
-server" does not, because it is about the world and not about the sources.
-
-Then give each claim one status:
+Give each claim one status:
 - SUPPORTED: the quotes, read in their surroundings, prove the whole claim exactly as worded.
 - PARTIALLY_SUPPORTED: they prove part of it, or it leaves out an important condition.
 - CONFLICTING: another passage shown contradicts the claim. Give the id of that passage and copy the
@@ -51,8 +47,6 @@ Keep every reason to one or two short sentences, and every missing item to one.
 
 class Verdict(BaseModel):
     claim_number: int
-    # Asked before the status. "The price is not specified" is true, so a model calls it supported.
-    reports_missing_information: bool
     status: Literal["SUPPORTED", "PARTIALLY_SUPPORTED", "CONFLICTING", "NOT_SUPPORTED"]
     reason: str = Field(description="One or two plain sentences")
     contradicting_quotes: list[Quote] = Field(description="Only for CONFLICTING, otherwise empty")
