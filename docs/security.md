@@ -21,8 +21,9 @@ These have tests in `tests/security`, `tests/unit` and `tests/integration/test_a
 
 - **Prompt injection cannot be ruled out.** A hidden instruction could still make the Researcher look
   in the wrong place or the Verifier judge badly.
-  [This has been seen](evaluation.md#a-first-trial-with-a-real-model) with a small model. The damage is limited to a wrong report, because the
-  agents cannot do anything else. Always open the evidence for claims that matter.
+  [This has been seen](evaluation.md#the-first-trial) with a small model. The damage is limited to a
+  wrong report, because the agents cannot do anything else. Always open the evidence for claims that
+  matter.
 - **Passages are sent to Google** when you ask a question.
 - **The timeline stores search queries**, and claims are kept in a report after their source is deleted.
   Delete the investigation too if that matters.
