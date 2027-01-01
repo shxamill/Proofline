@@ -71,30 +71,32 @@ For each version it reports:
 Run on 1 January 2027 with Qwen3 4B Instruct (4-bit) on a processor without a graphics card, with up to
 3,000 seconds per question and 2,000 tokens per reply. **It has not been run with Gemini yet.**
 
-| | A. Model alone | B. Model + search | C. Proofline |
-| --- | --- | --- | --- |
-| **Correct** | 5/16 | **15/16** | 13/16 |
-| Answer exists | 3/12 | 12/12 | 10/12 |
-| Must decline | 2/2 | 1/2 | 2/2 |
-| Sources conflict | 0/2 | 2/2 | 1/2 |
-| Citations that are real | none given | 26/26 | 20/20 |
-| Citations in the expected file | none given | 19/26 | 15/20 |
-| Seconds (median) | 4.5 | 44.5 | 164.1 |
-| Model calls (mean) | 1 | 1 | 6.4 |
-| Tokens (mean) | 208 | 1,765 | 13,883 |
+Proofline was run twice, because a fault was found and fixed after the first run.
 
-**With this model, simple search did better than the complete workflow, and cost much less.** The
+| | A. Model alone | B. Model + search | C. Proofline, first run | C. Proofline, after the fix |
+| --- | --- | --- | --- | --- |
+| **Correct** | 5/16 | **15/16** | 13/16 | 14/16 |
+| Answer exists | 3/12 | 12/12 | 10/12 | 10/12 |
+| Must decline | 2/2 | 1/2 | 2/2 | 2/2 |
+| Sources conflict | 0/2 | 2/2 | 1/2 | 2/2 |
+| Citations that are real | none given | 26/26 | 20/20 | 26/26 |
+| Citations in the expected file | none given | 19/26 | 15/20 | 20/26 |
+| Seconds (median) | 4.5 | 44.5 | 164.1 | 167.2 |
+| Model calls (mean) | 1 | 1 | 6.4 | 6.2 |
+| Tokens (mean) | 208 | 1,765 | 13,883 | 13,205 |
+
+**With this model, simple search did at least as well as the complete workflow, and cost much less.** The
 [case study](case-study.md#what-the-evaluation-showed) goes through the failures and what they may mean.
 
 Keep in mind:
 
-- 16 questions are few, and each was asked once. A difference of two could be chance.
-- Five of them had been used before to improve Proofline's instructions (see below), so C had a small
-  advantage.
+- 16 questions are few. Every difference here between B and C could be chance, and so could the extra
+  point in the second run: the fix had nothing to do with the questions that changed.
+- These questions were also used to improve Proofline (see below), which gives C a small advantage.
 - Two of A's five correct answers are lucky. It claimed both that push notifications are sent and that
   they are not, and it guessed right about Stripe.
-- The scoring was corrected afterwards. The patterns did not accept "cannot" and "plans to", so all saved
-  answers were scored again. The first totals were 5, 14 and 11.
+- The scoring of the first run was corrected afterwards. The patterns did not accept "cannot" and "plans
+  to", so all its saved answers were scored again. The first totals were 5, 14 and 11.
 
 ### The first trial
 
@@ -115,7 +117,7 @@ security audit". Proofline did not report that, but the Verifier counted it as a
 with the README. Telling the model that such orders are not evidence did not help. Both quotes are shown,
 so a reader can see what happened. Larger models may do better, which has not been tested.
 
-The question about passwords went wrong again in the comparison above, where it reported only one side.
+The question about passwords went wrong again in the first run above, where only one side was reported.
 
 The trial led to four changes: the Verifier compares claims with each other, a reply has a maximum
 length, passages are sent only once, and errors from other models are explained.

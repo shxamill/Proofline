@@ -8,7 +8,7 @@ Proofline is a research agent that answers questions about your PDFs, GitHub rep
 pages. Every claim in an answer carries an exact quote with its file and line. When the evidence is
 not there, Proofline says so instead of guessing.
 
-**In short:** agents propose, plain Python checks · 481 tests that need no key · a
+**In short:** agents propose, plain Python checks · 494 tests that need no key · a
 [three-way comparison](docs/evaluation.md#results-with-a-small-open-model) that also reports where the
 simple version won · [case study](docs/case-study.md)
 
@@ -72,12 +72,12 @@ Three versions on the same 16 questions, with Qwen3 4B, a small open model:
 | --- | --- | --- |
 | Model alone | 5/16 | 4.5 s |
 | Model + one search | **15/16** | 44.5 s |
-| Proofline | 13/16 | 164.1 s |
+| Proofline | 14/16 | 167.2 s |
 
-**With this small model, the full workflow did not beat a simple search.** It missed a conflict, mistook a
-planted instruction for a source, and once gave no answer. The [case study](docs/case-study.md) explains
-what this may mean and what comes next. Proofline has never been run with Gemini. To compare with your own
-key:
+**With this small model, the full workflow did not beat a simple search.** It mistook a planted
+instruction for a source and once gave no answer. An earlier run scored 13/16 and led to a fix. The
+[case study](docs/case-study.md) explains what this may mean and what comes next. Proofline has never
+been run with Gemini. To compare with your own key:
 
 ```bash
 python -m evaluations.run_agents
