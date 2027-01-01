@@ -1,9 +1,9 @@
-"""Compare Gemini alone, Gemini with search, and the complete Proofline.
+"""Compare the model alone, the model with search, and the complete Proofline.
 
     python -m evaluations.run_agents              16 questions, very roughly 150 model calls
     python -m evaluations.run_agents --all        all questions, very roughly 500 model calls
 
-This uses your Gemini quota. Results are saved after every question, so if the quota runs out,
+This uses your model quota. Results are saved after every question, so if the quota runs out,
 run the same command again later and it continues where it stopped.
 """
 
@@ -20,10 +20,17 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-from agents.casebook import Casebook, LimitReached
+from agents.casebook import Casebook, LimitReached, Limits
 from agents.orchestrator import run_investigation
 from agents.researcher import Quote, write_findings
-from agents.runtime import AgentError, default_model, missing_key_message, model_name, run_agent
+from agents.runtime import (
+    UNUSABLE_ANSWER,
+    AgentError,
+    default_model,
+    missing_key_message,
+    model_name,
+    run_agent,
+)
 from database.database import connect, create_workspace
 from database.investigations import create_investigation, load_report
 from evaluations.dataset import Case, load_cases, load_corpus
@@ -96,12 +103,18 @@ def evaluate(connection, workspace_id: int, config: str, case: Case, model) -> d
     """Run one version on one question and score the answer."""
     investigation_id = create_investigation(connection, workspace_id, case.question)
     started = time.monotonic()
-    if config == "full":
-        claims = answer_full(connection, workspace_id, investigation_id, model)
-    else:
-        casebook = Casebook(connection, workspace_id, investigation_id, case.question)
-        answer = {"basic": answer_basic, "rag": answer_rag}[config]
-        claims = asyncio.run(answer(casebook, model))
+    broken = ""
+    try:
+        if config == "full":
+            claims = answer_full(connection, workspace_id, investigation_id, model)
+        else:
+            casebook = Casebook(connection, workspace_id, investigation_id, case.question)
+            answer = {"basic": answer_basic, "rag": answer_rag}[config]
+            claims = asyncio.run(answer(casebook, model))
+    except AgentError as error:
+        if UNUSABLE_ANSWER not in str(error):
+            raise  # no quota or no connection, so stop and continue another time
+        claims, broken = [], str(error)
     seconds = time.monotonic() - started
 
     events = load_report(connection, workspace_id, investigation_id)["events"]
@@ -114,6 +127,8 @@ def evaluate(connection, workspace_id: int, config: str, case: Case, model) -> d
         "question": case.question,
         "expect": case.expect,
         **score(case, claims),
+        # No usable answer is a failure, even when declining would have been right.
+        **({"passed": False, "abstained": False, "problem": broken} if broken else {}),
         "tools_total": len(tools),
         "tools_ok": sum(event["ok"] for event in tools),
         "seconds": round(seconds, 2),
@@ -162,10 +177,14 @@ def run(cases: list[Case], configs: list[str], model, name: str, pause: float = 
 
 
 def _save(name: str, report: dict) -> None:
+    limits = Limits.from_settings()
     report |= {
         "title": f"Agent comparison with {model_name()}",
         "created_at": datetime.now(UTC).date().isoformat(),
-        "about": "Scored by looking for expected words. Read the answers before trusting it.",
+        "about": (
+            "Scored by looking for expected words. Read the answers before trusting it. Limits: "
+            f"{limits.seconds:.0f} seconds per question, {limits.reply_tokens} tokens per reply."
+        ),
         "summary": summarize(report["cases"]),
     }
     save_report(name, report)

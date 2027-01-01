@@ -165,7 +165,9 @@ def connect(path: str | Path | None = None) -> Iterator[sqlite3.Connection]:
     """Open the database, creating it if needed, and always close it again."""
     path = Path(path or database_path())
     path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path, timeout=30)
+    # FastAPI may open, use and close a connection in different threads, but never at the same
+    # time: every request has its own. So the check that forbids this is not needed.
+    connection = sqlite3.connect(path, timeout=30, check_same_thread=False)
     try:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")  # SQLite leaves this off by default

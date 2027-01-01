@@ -237,6 +237,33 @@ def test_every_reply_has_a_maximum_length(investigate):
     assert limits == [Limits().reply_tokens] * 4
 
 
+def test_missing_information_is_a_gap_and_not_an_answer(investigate):
+    text = "The number of users is not specified in the evidence."
+    gap = finding(text, ("E1", "save(user.email, hashed)"))
+    report, model = investigate(write=[findings(gap)])
+    assert (report["verdict"], statuses(report)) == ("not_found", ["rejected"])
+    assert report["missing"] == [text]
+    assert model.count("verify") == 0
+
+
+def test_a_gap_next_to_a_finding_makes_the_answer_partial(investigate):
+    gap = finding("The evidence does not mention a salt.", ("E1", "save(user.email, hashed)"))
+    report, _ = investigate(
+        write=[findings(HASHED, gap)], verify=[review(verdict(1, "SUPPORTED"), question="ANSWERED")]
+    )
+    assert report["verdict"] == "partially_supported"
+    assert sorted(statuses(report)) == ["rejected", "supported"]
+    assert report["missing"] == ["The evidence does not mention a salt."]
+
+
+def test_limits_can_be_changed_in_the_settings(investigate, monkeypatch):
+    monkeypatch.setenv("PROOFLINE_MAX_REPLY_TOKENS", "1200")
+    monkeypatch.setenv("PROOFLINE_MAX_SECONDS", "")
+    assert Limits.from_settings() == Limits(reply_tokens=1200)
+    _, model = investigate(write=[findings(HASHED)], verify=[review(verdict(1, "SUPPORTED"))])
+    assert model.requests[0][1].config.max_output_tokens == 1200
+
+
 def test_reaching_a_limit_keeps_what_was_verified(investigate):
     report, model = investigate(
         limits=Limits(model_calls=5),

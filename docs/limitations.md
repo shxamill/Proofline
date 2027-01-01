@@ -8,10 +8,15 @@ Proofline reduces unsupported answers. It does not make them impossible.
 - "Supported" means the sources say so. It does not mean the sources are right.
 - "Not found" means Proofline did not find it. It may still be there, in other words or in a part that
   could not be read.
-- The agents have been tried on five questions with one small open model, and never with Gemini. See
-  [the trial](evaluation.md#a-first-trial-with-a-real-model). Their accuracy has not been measured.
-- An instruction planted in a document can be mistaken for a source that disagrees. This happened in the
-  trial.
+- Accuracy was measured on only 16 questions with one small open model. There, a simple search followed by
+  one answer [did at least as well](evaluation.md#results-with-a-small-open-model) as the full workflow.
+  It has never been run with Gemini.
+- A conflict between sources can be missed. This happened with a question that worked at other times.
+- The Verifier sometimes argues with itself until its reply is cut off. Proofline then asks once more, and
+  ends the investigation without an answer if that fails too. This happened in two of 32 questions.
+- A claim that only says "the evidence does not mention this" is turned into a gap by a rule that knows
+  common wordings. An unusual wording can slip through and be shown as supported.
+- An instruction planted in a document can be mistaken for a source that disagrees. This happened too.
 
 **Search**
 

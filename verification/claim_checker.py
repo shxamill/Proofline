@@ -3,6 +3,8 @@
 Everything here fails closed: a claim that was not clearly approved is rejected.
 """
 
+import re
+
 from agents.casebook import Casebook
 from agents.researcher import Finding, Quote
 from agents.verifier import Review
@@ -24,6 +26,25 @@ _ACCEPTED = {
 }
 
 
+# "The price is not specified in the evidence" or "The sources do not mention a price".
+_EVIDENCE = r"(the|this|any|provided|available|given) (evidence|passages?|sources)\b"
+_TELL = r"(mention|specif|state|contain|include|provide|say|describe|give|list|disclose|address)"
+_ONLY_A_GAP = re.compile(
+    rf"\bnot (explicitly |directly )?{_TELL}\w*\b.*\b{_EVIDENCE}"
+    rf"|\b{_EVIDENCE} (do|does|did) not (explicitly |directly )?{_TELL}",
+    re.IGNORECASE,
+)
+
+
+def reports_only_a_gap(claim: str) -> bool:
+    """True if a claim is about what the evidence leaves out, which is not a finding.
+
+    Such a claim is literally true, so a model likes to call it supported. That would turn
+    missing information into an answer. The rule knows common wordings only.
+    """
+    return bool(_ONLY_A_GAP.search(claim))
+
+
 def check_quote(case: Casebook, quote: Quote) -> tuple[CheckedQuote | None, str]:
     """Look the quote up in the stored source. Returns the match, or the reason there is none."""
     evidence = case.evidence.get(quote.evidence_id.strip())
@@ -42,6 +63,10 @@ def check_findings(case: Casebook, findings: list[Finding]) -> tuple[list[Claim]
     """Layer 1. Split findings into claims with only real quotes, and rejected claims."""
     passed, rejected = [], []
     for finding in findings:
+        if reports_only_a_gap(finding.claim):
+            reason = "It only says that something is missing, which a quote cannot prove."
+            rejected.append(Claim(finding.claim, REJECTED, reason))
+            continue
         checked = [check_quote(case, quote) for quote in finding.citations]
         problems = [problem for _, problem in checked if problem]
         if problems or not checked:

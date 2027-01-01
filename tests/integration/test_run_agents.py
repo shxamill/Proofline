@@ -65,6 +65,15 @@ def test_the_three_versions_are_scored_differently():
     assert rows["C"]["Model calls (mean)"] > rows["B"]["Model calls (mean)"]
 
 
+@pytest.mark.parametrize(("config", "step"), [("basic", "basic"), ("full", "plan")])
+def test_an_unusable_answer_is_a_failure_and_the_run_goes_on(config, step):
+    broken = model()
+    broken.replies[step] = ["not JSON"]
+    report = run([PORT, USERS], [config], broken, "test")
+    assert [case["passed"] for case in report["cases"]] == [False, False]
+    assert "usable answer" in report["cases"][1]["problem"]
+
+
 def test_an_interrupted_run_continues_where_it_stopped():
     broken = model()
     limit = ClientError(429, {"error": {"message": "quota"}})
