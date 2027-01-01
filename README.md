@@ -8,7 +8,12 @@ Proofline is a research agent that answers questions about your PDFs, GitHub rep
 pages. Every claim in an answer carries an exact quote with its file and line. When the evidence is
 not there, Proofline says so instead of guessing.
 
-**In short:** agents propose, plain Python checks · 494 tests that need no key · a
+![Proofline answers a question, reports a conflict and declines an impossible question](docs/media/demo.gif)
+
+*A real run with Qwen3 4B, a small open model, on a computer without a graphics card. Waiting is sped up, and
+the animation plays 1.5 times faster than the [one-minute video](docs/media/demo.mp4).*
+
+**In short:** agents propose, plain Python checks · 495 tests that need no key · a
 [three-way comparison](docs/evaluation.md#results-with-a-small-open-model) that also reports where the
 simple version won · [case study](docs/case-study.md)
 
@@ -27,6 +32,10 @@ comes back. Proofline does not trust what comes back:
 
 The report shows the verified claims word for word. No model gets to polish them, because it could
 add something nobody checked. Rejected claims and every step taken stay visible.
+
+| Sources that disagree | No answer in the sources |
+| --- | --- |
+| ![Two claims, 10 and 8 characters, each with its quote](docs/media/conflict.png) | ![Not found, with what could not be verified](docs/media/not-found.png) |
 
 ## Run it
 

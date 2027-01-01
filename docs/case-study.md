@@ -1,5 +1,7 @@
 # Case study: an AI that has to show its evidence
 
+![Proofline at work](media/demo.gif)
+
 ## The problem
 
 Ask a language model about your own documents and it answers fluently, whether or not the answer is in
@@ -28,7 +30,7 @@ where anything it added would go unchecked. Seven tools became three.
 
 ## Testing something that is never the same twice
 
-- **494 automated tests** need no key and no internet. They run the real agent framework with a scripted
+- **495 automated tests** need no key and no internet. They run the real agent framework with a scripted
   model that lies on purpose: it invents quotes, loops forever, contradicts itself and returns nonsense.
 - **Safeguards were broken on purpose** to see whether a test notices. Two were not covered, and got
   their own tests.
@@ -82,8 +84,14 @@ answer, which is exactly what Proofline exists to prevent.
   rejects such claims before the Verifier sees them, and lists them as gaps. Among the 48 answers of the
   first run it picks out one, the one from B above.
 
+![After the fix: not found](media/not-found.png)
+
 The rule only knows common wordings, which is listed as a [limitation](limitations.md). The run in the table
 was made after this fix.
+
+Preparing the screenshots turned up another one. Opening several browser tabs at once sometimes gave an
+error, because a request could open its database connection in one thread and use it in another. The tests
+had only ever sent one request at a time. Now one of them sends many.
 
 ## Why the extra steps did not help
 

@@ -1,4 +1,5 @@
 import io
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
@@ -43,6 +44,13 @@ def test_read_search_and_check(client, workspace, source):
     body = {"source_id": source["id"], "section": "page 1", "quote": "hashed using bcrypt"}
     result = client.post(f"{workspace}/citations/check", json=body).json()
     assert (result["passed"], result["found_in"]) == (False, ["page 2"])
+
+
+def test_requests_at_the_same_time(client, workspace, source):
+    # As with two browser tabs. FastAPI may then switch threads in the middle of a request.
+    with ThreadPoolExecutor(20) as pool:
+        replies = list(pool.map(lambda _: client.get(f"{workspace}/sources"), range(100)))
+    assert {reply.status_code for reply in replies} == {200}
 
 
 def test_add_a_repository_and_a_web_page(client, workspace, monkeypatch):
