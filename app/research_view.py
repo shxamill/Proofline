@@ -58,7 +58,8 @@ def show(path: str, sources: list[dict]) -> None:
     investigation_id = st.selectbox(
         "Investigations",
         by_id,
-        format_func=lambda key: f"{by_id[key]['question']} ({_state(by_id[key])})",
+        # Without the status: Streamlit keeps showing the first label, so it would stay "running".
+        format_func=lambda key: by_id[key]["question"],
         key=selection,
     )
     report_path = f"{path}/investigations/{investigation_id}"

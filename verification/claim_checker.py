@@ -70,6 +70,13 @@ def apply_review(
             rejected.append(claim)
             continue
         claim.reason = verdict.reason
+        if verdict.status == "NOT_STATED":
+            # Missing information is never proof. It is listed as a gap, not as an answer.
+            claim.reason = "It only says that something is missing, which a quote cannot prove."
+            if claim.text not in review.missing:
+                review.missing.append(claim.text)
+            if review.question == "ANSWERED":
+                review.question = "PARTLY"
         claim.status = _ACCEPTED.get(verdict.status, REJECTED)
         if claim.status == CONFLICTING:
             checked = [check_quote(case, quote)[0] for quote in verdict.contradicting_quotes]

@@ -27,6 +27,9 @@ Give each claim one status:
 - PARTIALLY_SUPPORTED: they prove part of it, or it leaves out an important condition.
 - CONFLICTING: another passage shown contradicts the claim. Give the id of that passage and copy the
   contradicting words from it exactly.
+- NOT_STATED: the claim only says that the sources or the evidence do not mention, specify or
+  contain something. That is a gap, not a finding. A source that itself says "there is no X" is a
+  finding.
 - NOT_SUPPORTED: anything else, including evidence that is only related to the claim.
 
 Compare the claims with each other too. If two of them cannot both be true, both are CONFLICTING,
@@ -47,7 +50,9 @@ Keep every reason to one or two short sentences, and every missing item to one.
 
 class Verdict(BaseModel):
     claim_number: int
-    status: Literal["SUPPORTED", "PARTIALLY_SUPPORTED", "CONFLICTING", "NOT_SUPPORTED"]
+    status: Literal[
+        "SUPPORTED", "PARTIALLY_SUPPORTED", "CONFLICTING", "NOT_STATED", "NOT_SUPPORTED"
+    ]
     reason: str = Field(description="One or two plain sentences")
     contradicting_quotes: list[Quote] = Field(description="Only for CONFLICTING, otherwise empty")
 

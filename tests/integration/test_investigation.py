@@ -237,6 +237,25 @@ def test_every_reply_has_a_maximum_length(investigate):
     assert limits == [Limits().reply_tokens] * 4
 
 
+def test_missing_information_is_a_gap_and_not_an_answer(investigate):
+    gap = finding("The number of users is not specified.", ("E1", "save(user.email, hashed)"))
+    report, _ = investigate(
+        write=[findings(gap)], verify=[review(verdict(1, "NOT_STATED"), question="ANSWERED")]
+    )
+    assert (report["verdict"], statuses(report)) == ("not_found", ["rejected"])
+    assert report["missing"] == ["The number of users is not specified."]
+
+
+def test_a_gap_next_to_a_finding_makes_the_answer_partial(investigate):
+    gap = finding("The salt is not mentioned.", ("E1", "save(user.email, hashed)"))
+    verdicts = [verdict(1, "SUPPORTED"), verdict(2, "NOT_STATED")]
+    report, _ = investigate(write=[findings(HASHED, gap)], verify=[review(*verdicts)])
+    assert (report["verdict"], statuses(report)) == (
+        "partially_supported",
+        ["supported", "rejected"],
+    )
+
+
 def test_limits_can_be_changed_in_the_settings(investigate, monkeypatch):
     monkeypatch.setenv("PROOFLINE_MAX_REPLY_TOKENS", "1200")
     monkeypatch.setenv("PROOFLINE_MAX_SECONDS", "")
