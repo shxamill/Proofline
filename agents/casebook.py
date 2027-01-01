@@ -1,5 +1,6 @@
 """Everything one investigation has collected, and the limits it must stay within."""
 
+import os
 import secrets
 import sqlite3
 import time
@@ -23,6 +24,14 @@ class Limits:
     reply_tokens: int = 16_000  # per model call, including its hidden thinking
     seconds: float = 300
 
+    @classmethod
+    def from_settings(cls) -> "Limits":
+        """The defaults, unless .env changes them. A model on your own computer may need this."""
+        return cls(
+            seconds=float(os.environ.get("PROOFLINE_MAX_SECONDS") or cls.seconds),
+            reply_tokens=int(os.environ.get("PROOFLINE_MAX_REPLY_TOKENS") or cls.reply_tokens),
+        )
+
 
 class LimitReached(Exception):
     """A limit stopped the investigation. What was verified so far is still valid."""
@@ -41,7 +50,7 @@ class Casebook:
         self.workspace_id = workspace_id
         self.investigation_id = investigation_id
         self.question = question
-        self.limits = limits or Limits()
+        self.limits = limits or Limits.from_settings()
         self.evidence: dict[str, Evidence] = {}
         self.model_calls = 0
         self._deadline = time.monotonic() + self.limits.seconds

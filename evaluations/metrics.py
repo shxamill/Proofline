@@ -12,8 +12,8 @@ from statistics import mean, median
 from evaluations.dataset import Case
 
 CONFIG_NAMES = {
-    "basic": "A. Gemini alone",
-    "rag": "B. Gemini + search",
+    "basic": "A. Model alone",
+    "rag": "B. Model + search",
     "full": "C. Proofline",
 }
 

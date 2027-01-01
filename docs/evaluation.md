@@ -55,8 +55,8 @@ appear in the Evaluation tab and in `evaluations/reports/`.
 
 | Version | What it does |
 | --- | --- |
-| A. Gemini alone | Question → answer |
-| B. Gemini + search | Question → one search → answer with quotes, accepted as they are |
+| A. Model alone | Question → answer |
+| B. Model + search | Question → one search → answer with quotes, accepted as they are |
 | C. Proofline | The complete workflow |
 
 For each version it reports:

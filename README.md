@@ -63,7 +63,7 @@ The collection is small, so expect lower numbers on real projects.
 **The accuracy of the agents has not been measured yet.** They have been
 [tried on five questions](docs/evaluation.md#a-first-trial-with-a-real-model) with a small open model:
 four good results, and one failure that is explained there. They have never run with Gemini. The
-comparison of Gemini alone, Gemini with search and full Proofline is ready to run with your own key:
+comparison of the model alone, the model with search and full Proofline is ready to run with your own key:
 
 ```bash
 python -m evaluations.run_agents

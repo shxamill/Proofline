@@ -237,6 +237,14 @@ def test_every_reply_has_a_maximum_length(investigate):
     assert limits == [Limits().reply_tokens] * 4
 
 
+def test_limits_can_be_changed_in_the_settings(investigate, monkeypatch):
+    monkeypatch.setenv("PROOFLINE_MAX_REPLY_TOKENS", "1200")
+    monkeypatch.setenv("PROOFLINE_MAX_SECONDS", "")
+    assert Limits.from_settings() == Limits(reply_tokens=1200)
+    _, model = investigate(write=[findings(HASHED)], verify=[review(verdict(1, "SUPPORTED"))])
+    assert model.requests[0][1].config.max_output_tokens == 1200
+
+
 def test_reaching_a_limit_keeps_what_was_verified(investigate):
     report, model = investigate(
         limits=Limits(model_calls=5),
